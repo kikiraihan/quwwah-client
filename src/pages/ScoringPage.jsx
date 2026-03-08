@@ -138,7 +138,7 @@ function StepScoring({ student, round, onFinish, onBack }) {
   const [currentSet, setCurrentSet] = useState(1)
   const [currentArrows, setCurrentArrows] = useState([])
   const [completedSets, setCompletedSets] = useState([])
-  const [done, setDone] = useState(false)
+  const [done, setDone] = useState(null) // store final score data here
 
   const totalScore = completedSets.reduce((sum, s) =>
     sum + s.reduce((a, v) => a + arrowValue(v), 0), 0)
@@ -156,9 +156,10 @@ function StepScoring({ student, round, onFinish, onBack }) {
       const newSets = [...completedSets, currentArrows]
       setCompletedSets(newSets)
       if (currentSet >= round.sets) {
-        setDone(true)
         const finalTotal = newSets.reduce((sum, s) => sum + s.reduce((a, v) => a + arrowValue(v), 0), 0)
-        onFinish({ studentId: student.id, date: today, round: round.name, sets: newSets, total: finalTotal })
+        const scoreData = { student_id: student.id, date: today, round: round.name, sets: newSets, total: finalTotal }
+        setDone(scoreData)
+        onFinish(scoreData)
       } else {
         setCurrentSet(s => s + 1)
         setCurrentArrows([])
@@ -181,7 +182,7 @@ function StepScoring({ student, round, onFinish, onBack }) {
           </svg>
         </div>
         <div className="text-center">
-          <p className="text-text-primary font-black text-2xl">{totalScore}/300</p>
+          <p className="text-text-primary font-black text-2xl">{done.total}/{round.sets * round.arrows * 10}</p>
           <p className="text-text-secondary mt-1">Skor {student.name} tersimpan!</p>
         </div>
         <button onClick={onBack}
@@ -289,8 +290,13 @@ export default function ScoringPage() {
     if (rounds.length === 0) fetchAll()
   }, [rounds, fetchAll])
 
-  const handleFinish = (scoreData) => {
-    addScore(scoreData)
+  const handleFinish = async (scoreData) => {
+    try {
+      await addScore(scoreData)
+    } catch (e) {
+      console.error('Failed to save score:', e)
+      alert('Gagal menyimpan skor. Silakan coba lagi.')
+    }
   }
 
   return (

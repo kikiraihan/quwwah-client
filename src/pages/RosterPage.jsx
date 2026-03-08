@@ -12,50 +12,9 @@ const AVATAR_COLORS = [
 
 const CATEGORIES = ['Recurve Open', 'Recurve Junior', 'Compound Open', 'Compound Junior']
 
-function AddStudentModal({ onClose, onAdd }) {
-  const [name, setName] = useState('')
-  const [category, setCategory] = useState(CATEGORIES[0])
-  const valid = name.trim().length >= 2
-  return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end justify-center"
-      onClick={onClose}>
-      <div className="card w-full max-w-sm mx-4 mb-24 p-6 space-y-4 animate-[slideUp_200ms_ease]"
-        onClick={e => e.stopPropagation()}>
-        <style>{`@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }`}</style>
-        <h3 className="text-text-primary font-bold text-lg">Tambah Siswa Baru</h3>
-        <div>
-          <label className="text-text-secondary text-sm block mb-1.5">Nama Lengkap</label>
-          <input
-            type="text" placeholder="Masukkan nama..."
-            value={name} onChange={e => setName(e.target.value)}
-            className="w-full bg-card-dark border border-card-border rounded-xl px-4 py-3 text-text-primary placeholder:text-text-muted focus:outline-none focus:border-emerald/50"
-          />
-        </div>
-        <div>
-          <label className="text-text-secondary text-sm block mb-1.5">Kategori</label>
-          <div className="grid grid-cols-2 gap-2">
-            {CATEGORIES.map(c => (
-              <button key={c} onClick={() => setCategory(c)}
-                className={`py-2.5 rounded-xl text-sm font-medium border transition-colors ${category === c ? 'bg-emerald/10 border-emerald/30 text-emerald' : 'bg-card-dark border-card-border text-text-secondary'
-                  }`}>{c}</button>
-            ))}
-          </div>
-        </div>
-        <button
-          disabled={!valid}
-          onClick={() => { onAdd({ name: name.trim(), category }); onClose() }}
-          className={`w-full py-3.5 rounded-xl font-bold transition-all ${valid ? 'bg-emerald text-charcoal glow-emerald active:scale-95' : 'bg-card-dark text-text-muted cursor-not-allowed'}`}
-        >
-          Tambah Siswa
-        </button>
-      </div>
-    </div>
-  )
-}
-
 function StudentDetailModal({ student, scores, onClose, onDelete, colorClass }) {
   const studentScores = scores
-    .filter(s => s.studentId === student.id)
+    .filter(s => s.student_id === student.id)
     .sort((a, b) => new Date(b.date) - new Date(a.date))
   const best = studentScores.length ? Math.max(...studentScores.map(s => s.total)) : 0
   const avg = studentScores.length ? Math.round(studentScores.reduce((a, s) => a + s.total, 0) / studentScores.length) : 0
@@ -101,12 +60,6 @@ function StudentDetailModal({ student, scores, onClose, onDelete, colorClass }) 
               </div>
             ))}
           </div>
-          <button
-            onClick={() => { onDelete(student.id); onClose() }}
-            className="w-full py-2.5 rounded-xl bg-red-del/50 border border-red-900/50 text-red-400 text-sm font-medium"
-          >
-            Hapus Siswa
-          </button>
         </div>
       </div>
     </div>
@@ -114,8 +67,7 @@ function StudentDetailModal({ student, scores, onClose, onDelete, colorClass }) 
 }
 
 export default function RosterPage() {
-  const { students, scores, addStudent, deleteStudent } = useStore()
-  const [showAdd, setShowAdd] = useState(false)
+  const { students, scores } = useStore()
   const [showDetail, setShowDetail] = useState(null)
   const [query, setQuery] = useState('')
 
@@ -123,14 +75,12 @@ export default function RosterPage() {
 
   return (
     <div className="page-content px-4 pt-6">
-      {showAdd && <AddStudentModal onClose={() => setShowAdd(false)} onAdd={addStudent} />}
       {showDetail && (
         <StudentDetailModal
           student={showDetail.student}
           scores={scores}
           colorClass={showDetail.colorClass}
           onClose={() => setShowDetail(null)}
-          onDelete={deleteStudent}
         />
       )}
 
@@ -139,10 +89,6 @@ export default function RosterPage() {
           <h1 className="text-2xl font-bold text-text-primary">Roster</h1>
           <p className="text-text-secondary text-sm mt-0.5">{students.length} siswa terdaftar</p>
         </div>
-        <button
-          onClick={() => setShowAdd(true)}
-          className="w-10 h-10 rounded-xl bg-emerald text-charcoal flex items-center justify-center font-bold text-xl glow-emerald active:scale-90 transition-transform"
-        >+</button>
       </div>
 
       {/* Search */}
@@ -161,7 +107,7 @@ export default function RosterPage() {
       <div className="grid grid-cols-2 gap-3">
         {filtered.map((s, i) => {
           const colorClass = AVATAR_COLORS[i % AVATAR_COLORS.length]
-          const studentScores = scores.filter(sc => sc.studentId === s.id)
+          const studentScores = scores.filter(sc => sc.student_id === s.id)
           const latest = studentScores.sort((a, b) => new Date(b.date) - new Date(a.date))[0]
           return (
             <button
