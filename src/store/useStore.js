@@ -10,6 +10,7 @@ const useStore = create((set, get) => ({
   attendance: [],
   scores: [],
   categories: [],
+  rounds: [],
   loading: false,
   error: null,
 
@@ -17,17 +18,19 @@ const useStore = create((set, get) => ({
   fetchAll: async () => {
     set({ loading: true, error: null })
     try {
-      const [studentsRes, attendanceRes, scoresRes, categoriesRes] = await Promise.all([
+      const [studentsRes, attendanceRes, scoresRes, categoriesRes, roundsRes] = await Promise.all([
         apiClient.get('/students'),
         apiClient.get('/attendance'),
         apiClient.get('/scores'),
         apiClient.get('/categories'),
+        apiClient.get('/rounds'),
       ])
       set({
         students: studentsRes.data.data ?? [],
         attendance: attendanceRes.data.data ?? [],
         scores: scoresRes.data.data ?? [],
         categories: categoriesRes.data.data ?? [],
+        rounds: roundsRes.data.data ?? [],
         loading: false,
       })
     } catch (e) {

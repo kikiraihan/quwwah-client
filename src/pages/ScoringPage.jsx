@@ -1,12 +1,6 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useStore from '../store/useStore'
-
-const ROUNDS = [
-  { id: 'olympic', name: 'Olympic Round', distance: '70M', arrows: 6, sets: 12 },
-  { id: '720', name: 'Standard 720', distance: '18M', arrows: 6, sets: 10 },
-  { id: 'field', name: 'Field Round', distance: '50M', arrows: 6, sets: 8 },
-]
 
 const AVATAR_COLORS = [
   'bg-emerald/20 text-emerald',
@@ -109,7 +103,7 @@ function StepStudent({ students, onSelect }) {
 }
 
 // STEP 2 — Choose round
-function StepRound({ student, onSelect, onBack }) {
+function StepRound({ student, rounds, onSelect, onBack }) {
   return (
     <div className="flex flex-col gap-4">
       <button onClick={onBack} className="flex items-center gap-2 text-text-secondary text-sm">
@@ -121,7 +115,7 @@ function StepRound({ student, onSelect, onBack }) {
         <p className="text-text-secondary text-sm mt-1">Untuk {student.name}</p>
       </div>
       <div className="space-y-3">
-        {ROUNDS.map(r => (
+        {rounds.map(r => (
           <button key={r.id} onClick={() => onSelect(r)}
             className="w-full card p-4 flex items-center justify-between active:scale-[0.98] transition-transform">
             <div className="text-left">
@@ -286,10 +280,14 @@ function StepScoring({ student, round, onFinish, onBack }) {
 
 export default function ScoringPage() {
   const navigate = useNavigate()
-  const { students, addScore } = useStore()
+  const { students, rounds, addScore, fetchAll } = useStore()
   const [step, setStep] = useState(1)
   const [selectedStudent, setSelectedStudent] = useState(null)
   const [selectedRound, setSelectedRound] = useState(null)
+
+  useEffect(() => {
+    if (rounds.length === 0) fetchAll()
+  }, [rounds, fetchAll])
 
   const handleFinish = (scoreData) => {
     addScore(scoreData)
@@ -310,6 +308,7 @@ export default function ScoringPage() {
       {step === 2 && (
         <StepRound
           student={selectedStudent}
+          rounds={rounds}
           onSelect={r => { setSelectedRound(r); setStep(3) }}
           onBack={() => setStep(1)}
         />
