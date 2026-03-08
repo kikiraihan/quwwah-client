@@ -1,0 +1,52 @@
+export default function ScoringPage() {
+  const navigate = useNavigate()
+  const { students, rounds, scores, addScore, fetchAll } = useStore()
+  const [step, setStep] = useState(1)
+  const [selectedStudent, setSelectedStudent] = useState(null)
+  const [selectedRound, setSelectedRound] = useState(null)
+
+  useEffect(() => {
+    fetchAll()
+  }, [fetchAll])
+
+  const handleFinish = async (scoreData) => {
+    try {
+      await addScore(scoreData)
+    } catch (e) {
+      console.error('Failed to save score:', e)
+      alert('Gagal menyimpan skor. Silakan coba lagi.')
+    }
+  }
+
+  return (
+    <div className="page-content px-4 pt-6">
+      <div className="mb-5">
+        <h1 className="text-2xl font-bold text-text-primary">Input Skor</h1>
+      </div>
+
+      {step === 1 && (
+        <StepStudent
+          students={students}
+          scores={scores}
+          onSelect={s => { setSelectedStudent(s); setStep(2) }}
+        />
+      )}
+      {step === 2 && (
+        <StepRound
+          student={selectedStudent}
+          rounds={rounds}
+          onSelect={r => { setSelectedRound(r); setStep(3) }}
+          onBack={() => setStep(1)}
+        />
+      )}
+      {step === 3 && (
+        <StepScoring
+          student={selectedStudent}
+          round={selectedRound}
+          onFinish={handleFinish}
+          onBack={() => { setStep(1); setSelectedStudent(null); setSelectedRound(null) }}
+        />
+      )}
+    </div>
+  )
+}

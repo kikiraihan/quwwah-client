@@ -62,9 +62,16 @@ function KeypadButton({ label, variant = 'default', onClick }) {
 }
 
 // STEP 1 — Choose student
-function StepStudent({ students, onSelect }) {
+function StepStudent({ students, scores, onSelect }) {
   const [query, setQuery] = useState('')
+  const today = new Date().toISOString().split('T')[0]
+  
   const filtered = students.filter(s => s.name.toLowerCase().includes(query.toLowerCase()))
+  
+  const hasScoredToday = (studentId) => {
+    return (scores || []).some(s => s.student_id === studentId && s.date === today)
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -82,21 +89,32 @@ function StepStudent({ students, onSelect }) {
         />
       </div>
       <div className="space-y-2">
-        {filtered.map((s, i) => (
-          <button key={s.id} onClick={() => onSelect(s)}
-            className="w-full card p-3.5 flex items-center gap-3 active:scale-[0.98] transition-transform">
-            <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0 ${AVATAR_COLORS[i % AVATAR_COLORS.length]}`}>
-              {s.initials}
-            </div>
-            <div className="flex-1 text-left">
-              <p className="text-text-primary font-semibold text-sm">{s.name}</p>
-              <p className="text-text-secondary text-xs">{s.category}</p>
-            </div>
-            <svg className="w-5 h-5 text-text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <polyline points="9,18 15,12 9,6" />
-            </svg>
-          </button>
-        ))}
+        {filtered.map((s, i) => {
+          const done = hasScoredToday(s.id)
+          return (
+            <button 
+              key={s.id} 
+              disabled={done}
+              onClick={() => onSelect(s)}
+              className={`w-full card p-3.5 flex items-center gap-3 transition-all ${done ? 'opacity-60 grayscale' : 'active:scale-[0.98]'}`}
+            >
+              <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0 ${AVATAR_COLORS[i % AVATAR_COLORS.length]}`}>
+                {s.initials}
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-text-primary font-semibold text-sm">{s.name}</p>
+                <p className="text-text-secondary text-xs">{s.category}</p>
+              </div>
+              {done ? (
+                <span className="text-[10px] font-bold bg-emerald/10 text-emerald px-2 py-1 rounded-md border border-emerald/20 uppercase tracking-tight">Selesai</span>
+              ) : (
+                <svg className="w-5 h-5 text-text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <polyline points="9,18 15,12 9,6" />
+                </svg>
+              )}
+            </button>
+          )
+        })}
       </div>
     </div>
   )
@@ -249,9 +267,9 @@ function StepScoring({ student, round, onFinish, onBack }) {
         <div className="card p-3">
           <p className="text-text-secondary text-xs uppercase tracking-wider mb-2">Recent Sets</p>
           <div className="flex gap-4 overflow-x-auto">
-            {completedSets.slice(-3).map((s, i) => (
-              <div key={i} className="flex-shrink-0 text-center">
-                <p className="text-text-muted text-xs">Set {completedSets.length - (Math.min(3, completedSets.length) - 1 - i)}</p>
+            {completedSets.map((s, i) => (
+              <div key={i} className="flex-shrink-0 text-center min-w-[60px]">
+                <p className="text-text-muted text-xs">Set {i + 1}</p>
                 <p className="text-text-primary font-bold">{s.reduce((a, v) => a + arrowValue(v), 0)}</p>
                 <p className="text-text-muted text-[10px]">{s.join('·')}</p>
               </div>
@@ -281,14 +299,14 @@ function StepScoring({ student, round, onFinish, onBack }) {
 
 export default function ScoringPage() {
   const navigate = useNavigate()
-  const { students, rounds, addScore, fetchAll } = useStore()
+  const { students, rounds, scores, addScore, fetchAll } = useStore()
   const [step, setStep] = useState(1)
   const [selectedStudent, setSelectedStudent] = useState(null)
   const [selectedRound, setSelectedRound] = useState(null)
 
   useEffect(() => {
-    if (rounds.length === 0) fetchAll()
-  }, [rounds, fetchAll])
+    fetchAll()
+  }, [fetchAll])
 
   const handleFinish = async (scoreData) => {
     try {
@@ -308,6 +326,7 @@ export default function ScoringPage() {
       {step === 1 && (
         <StepStudent
           students={students}
+          scores={scores}
           onSelect={s => { setSelectedStudent(s); setStep(2) }}
         />
       )}
