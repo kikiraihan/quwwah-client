@@ -62,7 +62,8 @@ function CheckInModal({ student, onClose, onConfirm }) {
 }
 
 export default function AbsensiPage() {
-  const { students, checkIn, getTodayAttendance, fetchAll, attendance } = useStore()
+  const { students, checkIn, getTodayAttendance, fetchAll, attendance, fetchAttendanceForDate } = useStore()
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(null)
   const [filter, setFilter] = useState('all') // all | present | izin | belum
@@ -71,12 +72,16 @@ export default function AbsensiPage() {
     fetchAll()
   }, [fetchAll])
 
-  const todayAttendance = useMemo(() => getTodayAttendance(today), [getTodayAttendance, attendance])
+  useEffect(() => {
+    fetchAttendanceForDate(selectedDate)
+  }, [selectedDate, fetchAttendanceForDate])
 
-  const getStudentStatus = (id) => todayAttendance.find(a => a.student_id === id)?.status || null
+  const dateAttendance = useMemo(() => getTodayAttendance(selectedDate), [getTodayAttendance, attendance, selectedDate])
+
+  const getStudentStatus = (id) => dateAttendance.find(a => a.student_id === id)?.status || null
 
   const handleConfirm = async (studentId, status) => {
-    await checkIn(studentId, today, status)
+    await checkIn(studentId, selectedDate, status)
   }
 
   const filtered = students.filter(s => {
@@ -88,9 +93,9 @@ export default function AbsensiPage() {
     return matchesQuery
   })
 
-  const presentCount = todayAttendance.filter(a => a.status === 'present').length
-  const izinCount = todayAttendance.filter(a => a.status === 'izin').length
-  const belumCount = Math.max(0, students.length - todayAttendance.length)
+  const presentCount = dateAttendance.filter(a => a.status === 'present').length
+  const izinCount = dateAttendance.filter(a => a.status === 'izin').length
+  const belumCount = Math.max(0, students.length - dateAttendance.length)
 
   return (
     <div className="page-content px-4 pt-6">
@@ -109,9 +114,16 @@ export default function AbsensiPage() {
         }
       `}</style>
 
-      <div className="mb-5">
-        <h1 className="text-2xl font-bold text-text-primary">Absensi</h1>
-        <p className="text-text-secondary text-sm mt-1">Sabtu, 7 Maret 2026</p>
+      <div className="mb-5 flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-text-primary">Absensi</h1>
+          <input 
+            type="date" 
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="bg-transparent text-emerald text-sm font-semibold mt-1 focus:outline-none border-b border-emerald/30 pb-0.5"
+          />
+        </div>
       </div>
 
       {/* Stats row */}

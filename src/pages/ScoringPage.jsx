@@ -62,14 +62,13 @@ function KeypadButton({ label, variant = 'default', onClick }) {
 }
 
 // STEP 1 — Choose student
-function StepStudent({ students, scores, onSelect }) {
+function StepStudent({ students, scores, selectedDate, onSelect }) {
   const [query, setQuery] = useState('')
-  const today = new Date().toISOString().split('T')[0]
   
   const filtered = students.filter(s => s.name.toLowerCase().includes(query.toLowerCase()))
   
-  const hasScoredToday = (studentId) => {
-    return (scores || []).some(s => s.student_id === studentId && s.date === today)
+  const hasScoredOnDate = (studentId) => {
+    return (scores || []).some(s => s.student_id === studentId && s.date === selectedDate)
   }
 
   return (
@@ -90,7 +89,7 @@ function StepStudent({ students, scores, onSelect }) {
       </div>
       <div className="space-y-2">
         {filtered.map((s, i) => {
-          const done = hasScoredToday(s.id)
+          const done = hasScoredOnDate(s.id)
           return (
             <button 
               key={s.id} 
@@ -151,8 +150,7 @@ function StepRound({ student, rounds, onSelect, onBack }) {
 }
 
 // STEP 3 — Scoring keypad
-function StepScoring({ student, round, onFinish, onBack }) {
-  const today = new Date().toISOString().split('T')[0]
+function StepScoring({ student, round, selectedDate, onFinish, onBack }) {
   const [currentSet, setCurrentSet] = useState(1)
   const [currentArrows, setCurrentArrows] = useState([])
   const [completedSets, setCompletedSets] = useState([])
@@ -175,7 +173,7 @@ function StepScoring({ student, round, onFinish, onBack }) {
       setCompletedSets(newSets)
       if (currentSet >= round.sets) {
         const finalTotal = newSets.reduce((sum, s) => sum + s.reduce((a, v) => a + arrowValue(v), 0), 0)
-        const scoreData = { student_id: student.id, date: today, round: round.name, sets: newSets, total: finalTotal }
+        const scoreData = { student_id: student.id, date: selectedDate, round: round.name, sets: newSets, total: finalTotal }
         setDone(scoreData)
         onFinish(scoreData)
       } else {
@@ -187,7 +185,7 @@ function StepScoring({ student, round, onFinish, onBack }) {
     if (currentArrows.length < round.arrows) {
       setCurrentArrows(prev => [...prev, val])
     }
-  }, [currentArrows, completedSets, currentSet, round, student, today, onFinish])
+  }, [currentArrows, completedSets, currentSet, round, student, selectedDate, onFinish])
 
   const setTotal = currentArrows.reduce((a, v) => a + arrowValue(v), 0)
 
@@ -303,6 +301,7 @@ export default function ScoringPage() {
   const [step, setStep] = useState(1)
   const [selectedStudent, setSelectedStudent] = useState(null)
   const [selectedRound, setSelectedRound] = useState(null)
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
 
   useEffect(() => {
     fetchAll()
@@ -319,14 +318,23 @@ export default function ScoringPage() {
 
   return (
     <div className="page-content px-4 pt-6">
-      <div className="mb-5">
-        <h1 className="text-2xl font-bold text-text-primary">Input Skor</h1>
+      <div className="mb-5 flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-text-primary">Input Skor</h1>
+          <input 
+            type="date" 
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="bg-transparent text-emerald text-sm font-semibold mt-1 focus:outline-none border-b border-emerald/30 pb-0.5"
+          />
+        </div>
       </div>
 
       {step === 1 && (
         <StepStudent
           students={students}
           scores={scores}
+          selectedDate={selectedDate}
           onSelect={s => { setSelectedStudent(s); setStep(2) }}
         />
       )}
@@ -342,6 +350,7 @@ export default function ScoringPage() {
         <StepScoring
           student={selectedStudent}
           round={selectedRound}
+          selectedDate={selectedDate}
           onFinish={handleFinish}
           onBack={() => { setStep(1); setSelectedStudent(null); setSelectedRound(null) }}
         />
