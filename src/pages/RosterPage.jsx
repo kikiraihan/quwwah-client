@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import useStore from '../store/useStore'
 
 const AVATAR_COLORS = [
@@ -67,9 +67,13 @@ function StudentDetailModal({ student, scores, onClose, onDelete, colorClass }) 
 }
 
 export default function RosterPage() {
-  const { students, scores } = useStore()
+  const { students, scores, fetchAll } = useStore()
   const [showDetail, setShowDetail] = useState(null)
   const [query, setQuery] = useState('')
+
+  useEffect(() => {
+    fetchAll()
+  }, [fetchAll])
 
   const filtered = students.filter(s => s.name.toLowerCase().includes(query.toLowerCase()))
 

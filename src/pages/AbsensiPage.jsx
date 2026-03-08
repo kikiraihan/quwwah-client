@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import useStore from '../store/useStore'
 
 const today = new Date().toISOString().split('T')[0]
@@ -62,37 +62,35 @@ function CheckInModal({ student, onClose, onConfirm }) {
 }
 
 export default function AbsensiPage() {
-  const { students, checkIn, getTodayAttendance } = useStore()
+  const { students, checkIn, getTodayAttendance, fetchAll, attendance } = useStore()
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(null)
   const [filter, setFilter] = useState('all') // all | present | izin | belum
 
-  const todayAttendance = useMemo(() => getTodayAttendance(today), [])
-  const [localAttendance, setLocalAttendance] = useState(todayAttendance)
+  useEffect(() => {
+    fetchAll()
+  }, [fetchAll])
 
-  const getStudentStatus = (id) => localAttendance.find(a => a.studentId === id)?.status || null
+  const todayAttendance = useMemo(() => getTodayAttendance(today), [getTodayAttendance, attendance])
 
-  const handleConfirm = (studentId, status) => {
-    checkIn(studentId, today, status)
-    setLocalAttendance(prev => {
-      const existing = prev.find(a => a.studentId === studentId)
-      if (existing) return prev.map(a => a.studentId === studentId ? { ...a, status } : a)
-      return [...prev, { id: Date.now(), studentId, date: today, status }]
-    })
+  const getStudentStatus = (id) => todayAttendance.find(a => a.student_id === id)?.status || null
+
+  const handleConfirm = async (studentId, status) => {
+    await checkIn(studentId, today, status)
   }
 
   const filtered = students.filter(s => {
-    const matchesQuery = s.name.toLowerCase().includes(query.toLowerCase())
     const status = getStudentStatus(s.id)
+    const matchesQuery = s.name.toLowerCase().includes(query.toLowerCase())
     if (filter === 'present') return matchesQuery && status === 'present'
     if (filter === 'izin') return matchesQuery && status === 'izin'
     if (filter === 'belum') return matchesQuery && !status
     return matchesQuery
   })
 
-  const presentCount = localAttendance.filter(a => a.status === 'present').length
-  const izinCount = localAttendance.filter(a => a.status === 'izin').length
-  const belumCount = students.length - localAttendance.length
+  const presentCount = todayAttendance.filter(a => a.status === 'present').length
+  const izinCount = todayAttendance.filter(a => a.status === 'izin').length
+  const belumCount = Math.max(0, students.length - todayAttendance.length)
 
   return (
     <div className="page-content px-4 pt-6">

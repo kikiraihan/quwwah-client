@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid
 } from 'recharts'
@@ -32,25 +32,38 @@ const CustomTooltip = ({ active, payload, label }) => {
 }
 
 export default function StatsPage() {
-  const { students, scores } = useStore()
-  const [selectedId, setSelectedId] = useState(students[0]?.id ?? null)
+  const { students, scores, fetchAll } = useStore()
+  const [selectedId, setSelectedId] = useState(null)
   const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    if (students.length === 0) {
+      fetchAll()
+    }
+  }, [students.length, fetchAll])
+
+  useEffect(() => {
+    if (students.length > 0 && !selectedId) {
+      setSelectedId(students[0].id)
+    }
+  }, [students, selectedId])
 
   const student = students.find(s => s.id === selectedId)
   const studentIdx = students.findIndex(s => s.id === selectedId)
+  const colorClass = studentIdx >= 0 ? AVATAR_COLORS[studentIdx % AVATAR_COLORS.length] : AVATAR_COLORS[0]
 
   const studentScores = useMemo(() => {
     if (!selectedId) return []
-    return scores
-      .filter(s => s.studentId === selectedId)
+    return (scores || [])
+      .filter(s => s.student_id === selectedId)
       .sort((a, b) => new Date(a.date) - new Date(b.date))
   }, [selectedId, scores])
 
-  const chartData = studentScores.map((s, i) => ({
+  const chartData = useMemo(() => studentScores.map((s, i) => ({
     session: `Sesi ${i + 1}`,
     total: s.total,
     date: s.date,
-  }))
+  })), [studentScores])
 
   const best = studentScores.length ? Math.max(...studentScores.map(s => s.total)) : 0
   const avg = studentScores.length ? Math.round(studentScores.reduce((a, s) => a + s.total, 0) / studentScores.length) : 0
@@ -71,7 +84,7 @@ export default function StatsPage() {
           className="w-full card p-3.5 flex items-center gap-3"
         >
           {student && (
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0 ${AVATAR_COLORS[studentIdx % AVATAR_COLORS.length]}`}>
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0 ${colorClass}`}>
               {student.initials}
             </div>
           )}
@@ -84,21 +97,29 @@ export default function StatsPage() {
           </svg>
         </button>
         {open && (
-          <div className="absolute top-full left-0 right-0 mt-1 card z-20 shadow-xl overflow-hidden">
-            {students.map((s, i) => (
-              <button key={s.id} onClick={() => { setSelectedId(s.id); setOpen(false) }}
-                className={`w-full flex items-center gap-3 px-4 py-3 transition-colors ${s.id === selectedId ? 'bg-emerald/10' : 'hover:bg-card-dark'}`}>
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 ${AVATAR_COLORS[i % AVATAR_COLORS.length]}`}>
-                  {s.initials}
-                </div>
-                <span className={`font-medium text-sm ${s.id === selectedId ? 'text-emerald' : 'text-text-primary'}`}>{s.name}</span>
-              </button>
-            ))}
+          <div className="absolute top-full left-0 right-0 mt-1 card z-50 shadow-xl overflow-y-auto max-h-60">
+            {students.length === 0 ? (
+              <div className="p-4 text-center text-text-muted text-sm italic">Belum ada siswa</div>
+            ) : (
+              students.map((s, i) => (
+                <button key={s.id} onClick={() => { setSelectedId(s.id); setOpen(false) }}
+                  className={`w-full flex items-center gap-3 px-4 py-3 transition-colors ${s.id === selectedId ? 'bg-emerald/10' : 'hover:bg-card-dark'}`}>
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 ${AVATAR_COLORS[i % AVATAR_COLORS.length]}`}>
+                    {s.initials}
+                  </div>
+                  <span className={`font-medium text-sm ${s.id === selectedId ? 'text-emerald' : 'text-text-primary'}`}>{s.name}</span>
+                </button>
+              ))
+            )}
           </div>
         )}
       </div>
 
-      {student && (
+      {!student ? (
+        <div className="h-60 flex items-center justify-center card">
+          <p className="text-text-muted italic">Pilih siswa untuk melihat statistik</p>
+        </div>
+      ) : (
         <>
           {/* Stats Row */}
           <div className="grid grid-cols-3 gap-2 mb-5">
@@ -119,20 +140,22 @@ export default function StatsPage() {
             <p className="text-text-primary font-bold mb-1">Tren Skor</p>
             <p className="text-text-secondary text-xs mb-4">{studentScores.length} sesi terakhir</p>
             {chartData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={160}>
-                <LineChart data={chartData} margin={{ top: 5, right: 0, left: -30, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#252d3d" />
-                  <XAxis dataKey="session" tick={{ fill: '#6B7280', fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: '#6B7280', fontSize: 10 }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Line
-                    type="monotone" dataKey="total"
-                    stroke="#10B981" strokeWidth={2.5}
-                    dot={{ fill: '#10B981', r: 4 }}
-                    activeDot={{ r: 6, fill: '#10B981', stroke: '#0f1117', strokeWidth: 2 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+              <div className="h-[160px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData} margin={{ top: 5, right: 0, left: -30, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#252d3d" vertical={false} />
+                    <XAxis dataKey="session" tick={{ fill: '#6B7280', fontSize: 10 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: '#6B7280', fontSize: 10 }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Line
+                      type="monotone" dataKey="total"
+                      stroke="#10B981" strokeWidth={2.5}
+                      dot={{ fill: '#10B981', r: 4 }}
+                      activeDot={{ r: 6, fill: '#10B981', stroke: '#0f1117', strokeWidth: 2 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             ) : (
               <div className="h-40 flex items-center justify-center">
                 <p className="text-text-muted">Belum ada data skor</p>
